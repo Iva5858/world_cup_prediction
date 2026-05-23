@@ -15,7 +15,7 @@ A modular Python platform for predicting football match outcomes and simulating 
 | 5 | Bracket state machine — tournament structure, manual result entry | ✅ Complete |
 | 6 | Live update loop — API polling, automatic re-simulation | ✅ Complete |
 | 7 | Dashboard v1 — match experiment view + tournament bracket view | ✅ Complete |
-| 8 | Advanced models — XGBoost/LightGBM, SHAP, model comparison | 🔜 Next |
+| 8 | Advanced models — XGBoost/LightGBM, SHAP, model comparison | ✅ Complete |
 
 ---
 
