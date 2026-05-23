@@ -1,0 +1,44 @@
+# Project specific instructions
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Data — binary and large files must never be committed
+data/bronze/*
+data/silver/*
+data/features/*
+!data/bronze/.gitkeep
+!data/silver/.gitkeep
+!data/features/.gitkeep
+
+# DuckDB database files (can be large; regenerated from bronze data)
+*.duckdb
+*.duckdb.wal
+
+# MLflow experiment tracking store (regenerated; large)
+mlruns/
+
+# Environment / secrets
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/settings.json
+.idea/

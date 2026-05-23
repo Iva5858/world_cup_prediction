@@ -1,0 +1,100 @@
+# config.yaml — all configurable settings for the wcp platform.
+#
+# API keys and secrets must NEVER appear here.
+# Load them from environment variables in your ingestion code.
+# Expected env vars:
+#   WCP_API_FOOTBALL_KEY   — API-Football (api-sports.io) key
+#   WCP_SPORTMONKS_KEY     — Sportmonks API key
+
+data:
+  bronze_dir: data/bronze         # raw API responses; append-only, never modified
+  silver_dir: data/silver         # cleaned, schema-validated records
+  features_dir: data/features     # versioned parquet feature cache
+  duckdb_path: data/wcp.duckdb    # single DuckDB file; all analytical queries run here
+
+ingestion:
+  api_football:
+    base_url: "https://v3.football.api-sports.io"
+    poll_interval_seconds: 60           # during active match windows
+    idle_poll_interval_seconds: 3600    # between matches
+  sportmonks:
+    base_url: "https://api.sportmonks.com/v3"
+    poll_interval_seconds: 60
+    idle_poll_interval_seconds: 3600
+
+features:
+  active_feature_set: "v1"
+  leakage_tolerance_seconds: 0    # strict: no data after as_of_date permitted
+  elo:
+    k_factor: 20                  # ELO update magnitude per match
+    initial_rating: 1500          # ELO starting value for unseen teams
+  form:
+    n_matches: 10                 # rolling window for recent form
+    decay: 0.9                    # exponential recency decay (most recent = weight 1)
+
+simulation:
+  monte_carlo_iterations: 10000
+  process_pool_workers: 4         # concurrent.futures workers; tune to available CPUs
+
+tournament:
+  year: 2026
+  name: "FIFA World Cup 2026"
+  host_countries: [USA, Mexico, Canada]
+  # Draw source: December 5, 2025, Kennedy Center, Washington D.C.
+  # VERIFY group assignments against https://www.fifa.com before the tournament
+  active_model: poisson_regression   # model used for tournament Monte Carlo simulations
+
+models:
+  # subset of auto-discovered wcp/models/*.py that are active for inference
+  active_models:
+    - poisson_regression
+    - ordered_logistic
+    - xgboost
+    - lightgbm
+  mlflow_experiment: "wcp_baseline_models"
+  test_fraction: 0.2        # last fraction of chronological data held out for evaluation
+  poisson_regression:
+    alpha: 1.0              # L2 regularisation strength for PoissonRegressor
+    max_iter: 1000
+    max_goals: 10           # max goals per side to consider in joint distribution
+  ordered_logistic:
+    distr: logit            # link function (logit or probit)
+    method: bfgs            # optimiser for statsmodels OrderedModel.fit()
+  xgboost:
+    n_estimators: 300
+    max_depth: 4
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    seed: 42
+  lightgbm:
+    n_estimators: 300
+    max_depth: -1           # -1 = no limit; controlled by num_leaves instead
+    learning_rate: 0.05
+    num_leaves: 31
+    subsample: 0.8
+    colsample_bytree: 0.8
+    seed: 42
+
+dashboard:
+  refresh_interval_seconds: 5
+  page_title: "2026 World Cup Predictor"
+
+backtest:
+  # start_date controls which matches enter the evaluation pool.
+  # All data BEFORE start_date is still ingested and used for ELO warm-up,
+  # feature-store population, and early model training — it is intentionally
+  # excluded from backtest scoring to keep results focused on the modern era.
+  # Override freely; setting start_date earlier will increase run time.
+  start_date: "2000-01-01"
+  window_size_days: 30      # how many days ahead each trained model predicts
+  step_size_days: 7         # how often T advances (evaluation cadence)
+  retrain_interval_days: 90 # how often the model is actually re-fitted;
+                            # retrain is cheap relative to 1-week step cadence,
+                            # but OLR via statsmodels adds ~0.5 s per fit so
+                            # 90 days keeps total runtime under 2 minutes
+  min_train_samples: 1000   # skip windows where training set is too small
+  metrics:
+    - log_loss
+    - brier_score
+    - accuracy
